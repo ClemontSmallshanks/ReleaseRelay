@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
+  <id>yt:channel:aaaaaaaaaaaaaaaaaaaaaa</id>
+  <yt:channelId>aaaaaaaaaaaaaaaaaaaaaa</yt:channelId>
+  <title>Studio Films</title>
+  <entry>
+    <id>yt:video:newvideo001</id>
+    <yt:videoId>newvideo001</yt:videoId>
+    <yt:channelId>UCaaaaaaaaaaaaaaaaaaaaaa</yt:channelId>
+    <title>New &amp; shiny</title>
+    <published>2030-01-01T12:00:00Z</published>
+    <updated>2024-01-02T12:00:00Z</updated>
+    <link rel="alternate" href="https://www.youtube.com/watch?v=newvideo001"/>
+    <media:group>
+      <media:description>Studio release description</media:description>
+      <media:thumbnail url="https://i.ytimg.com/vi/newvideo001/hqdefault.jpg"/>
+    </media:group>
+  </entry>
+  <entry>
+    <id>yt:video:previous001</id>
+    <yt:videoId>previous001</yt:videoId>
+    <yt:channelId>UCaaaaaaaaaaaaaaaaaaaaaa</yt:channelId>
+    <title>Previous upload</title>
+    <published>2024-01-01T12:00:00Z</published>
+    <updated>2024-01-02T12:00:00Z</updated>
+    <link rel="alternate" href="https://www.youtube.com/watch?v=previous001"/>
+    <media:group>
+      <media:description>Studio release description</media:description>
+      <media:thumbnail url="https://i.ytimg.com/vi/previous001/hqdefault.jpg"/>
+    </media:group>
+  </entry>
+</feed>

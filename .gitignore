@@ -1,0 +1,46 @@
+# Local configuration and credentials
+.env
+.env.*
+!/.env.example
+.envrc
+secrets/
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Local databases, migration backups and logs
+data/
+*.sqlite*
+*.db
+*.db-*
+*.db.*
+.instance.lock
+*.log
+
+# Editor and local tooling state
+.agents/
+.codex/
+.idea/
+.vscode/
+.DS_Store
+/ReleaseRelay-submission.zip

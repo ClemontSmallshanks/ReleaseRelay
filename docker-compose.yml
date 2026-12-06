@@ -1,0 +1,14 @@
+services:
+  releaserelay:
+    build: .
+    environment:
+      RELEASERELAY_SECRET_KEY: ${RELEASERELAY_SECRET_KEY:?Generate a Fernet key in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - relay-data:/data
+    restart: unless-stopped
+    stop_grace_period: 55s
+
+volumes:
+  relay-data:
