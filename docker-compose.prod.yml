@@ -1,0 +1,49 @@
+# Standalone production file. Keep the same Compose project name to retain an existing volume.
+services:
+  releaserelay:
+    build: .
+    environment:
+      RELEASERELAY_PUBLIC_MODE: "true"
+      RELEASERELAY_SECRET_KEY: ${RELEASERELAY_SECRET_KEY:?Preserve the existing Fernet key or generate one}
+      RELEASERELAY_ADMIN_USERNAME: ${RELEASERELAY_ADMIN_USERNAME:?Choose an administrator username}
+      RELEASERELAY_ADMIN_PASSWORD_HASH: ${RELEASERELAY_ADMIN_PASSWORD_HASH:?Run scripts/hash-admin-password.py}
+      RELEASERELAY_ALLOWED_HOSTS: ${RELEASERELAY_ALLOWED_HOSTS:-${RELEASERELAY_DOMAIN:?Set the public domain}}
+      RELEASERELAY_ALLOWED_ORIGINS: ${RELEASERELAY_ALLOWED_ORIGINS:-https://${RELEASERELAY_DOMAIN:?Set the public domain}}
+      RELEASERELAY_TRUSTED_PROXIES: ${RELEASERELAY_CADDY_IP:-172.30.248.2}
+    volumes:
+      - relay-data:/data
+    networks:
+      - relay
+    restart: unless-stopped
+    stop_grace_period: 55s
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      RELEASERELAY_DOMAIN: ${RELEASERELAY_DOMAIN:?Set the public domain}
+      RELEASERELAY_ACME_EMAIL: ${RELEASERELAY_ACME_EMAIL:?Set an email for certificate management}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      relay:
+        ipv4_address: ${RELEASERELAY_CADDY_IP:-172.30.248.2}
+    depends_on:
+      releaserelay:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  relay:
+    ipam:
+      config:
+        - subnet: ${RELEASERELAY_PROXY_SUBNET:-172.30.248.0/24}
+
+volumes:
+  relay-data:
+  caddy-data:
+  caddy-config:

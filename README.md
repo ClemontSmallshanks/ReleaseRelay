@@ -167,23 +167,14 @@ Replacing the webhook ID or Telegram bot/chat pair moves old queued deliveries t
 
 Confirmed connection failures and HTTP 429 responses use persistent exponential backoff with up to five automatic retries. A platform’s requested delay takes precedence when longer. Invalid credentials and missing posting permissions stop automatic sends until an operator repairs the destination.
 
-## Prepare for an Azure Linux VM
+## Public HTTPS on Azure Ubuntu
 
-The same Compose setup can run on a Linux VM with Docker Engine and Compose v2. Use persistent disk storage for the Docker volume and retain the original Fernet key if moving an existing installation. Transfer configuration and database backups through a private channel, separately from the repository. Start a single ReleaseRelay instance after restoring its data.
-
-Keep the Compose port binding at `127.0.0.1:8000:8000`. Allow inbound SSH from your administrative IP or private network through the VM's network security group. Leave dashboard port 8000 closed to inbound traffic. The VM needs DNS and outbound HTTPS for YouTube, Discord, Telegram and the registries used during builds. [Azure network security groups](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview)
-
-Use key-based SSH and access the dashboard through a local tunnel from your computer.
-
-```bash
-ssh -N -L 8000:127.0.0.1:8000 azure-user@vm-host
-```
-
-Replace `azure-user@vm-host` with your SSH login, then open [http://127.0.0.1:8000](http://127.0.0.1:8000) on your computer. [Azure Linux SSH key setup](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-ssh-keys-detailed)
+Use the production Compose file to run Caddy and one ReleaseRelay backend with persistent SQLite storage. Reviewers can sign in at your HTTPS domain from a browser. The backend port stays on the private Docker network. Follow the VM, DNS, administrator, update and database backup instructions in the [Azure deployment guide](AZURE_DEPLOYMENT.md).
 
 ## Security and limitations
 
-- The dashboard trusts local operators and has no authentication. Keep the management port on loopback and limit access to trusted users. Avoid exposing it through a public reverse proxy.
+- The default local configuration trusts local operators on loopback. Use public mode for internet access. It provides single-administrator sign-in, a scrypt password verifier, secure session cookies, CSRF protection, login throttling and a public health endpoint.
+- Public sessions and rate limits are held in the application process. Restarting signs users out. The shared administrator account provides full access to both workspaces.
 - Saved Discord webhook URLs and Telegram bot tokens are encrypted, and the API exposes fixed masks. Outbound requests use allowlisted HTTPS endpoints with redirects disabled. The documented Uvicorn command and the container disable access logging. Keep request bodies out of intermediary logs. Treat Docker daemon access as privileged because it can inspect the container environment and read mounted data.
 - Detection depends on public RSS entries, the poll interval and YouTube’s feed update timing. Extended downtime can miss uploads because the feed retains only recent history. The dashboard shows delivery telemetry.
 - Use a standard Discord text channel. Discord forum and media thread routing and Telegram forum topic targeting are outside this release’s scope.

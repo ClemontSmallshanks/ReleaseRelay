@@ -1,4 +1,3 @@
-import re
 from contextlib import asynccontextmanager
 
 import httpx
@@ -9,53 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.datastructures import Headers, MutableHeaders
 
+from .auth import AdminAuth, CSRF_HEADER, router as auth_router
 from .config import Config
+from .http_security import BrowserSecurity
 from .routers import channels, dashboard, deliveries, destinations, settings
 from .scheduler import Runtime, instance_lock
 from .schemas import HealthOut
 from .security import quiet_external_logging
-
-
-class LocalRequests:
-    """Apply browser access controls without wrapping or reading request bodies."""
-
-    def __init__(self, app, origins):
-        self.app = app
-        self.origins = origins
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
-            return await self.app(scope, receive, send)
-        headers = Headers(scope=scope)
-        host = headers.get("host", "").lower()
-        is_loopback = re.fullmatch(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?", host)
-        if not is_loopback:
-            return await JSONResponse({"message": "Invalid host."}, status_code=400)(scope, receive, send)
-        origin = headers.get("origin")
-        if scope["method"] not in {"GET", "HEAD", "OPTIONS"} and (
-            (origin and origin not in self.origins) or headers.get("sec-fetch-site") == "cross-site"
-        ):
-            return await JSONResponse({"message": "This origin is not allowed."}, status_code=403)(scope, receive, send)
-
-        async def send_with_headers(message):
-            if message["type"] == "http.response.start":
-                output = MutableHeaders(scope=message)
-                output["X-Content-Type-Options"] = "nosniff"
-                output["X-Frame-Options"] = "DENY"
-                output["Referrer-Policy"] = "no-referrer"
-                path = scope["path"]
-                if path.startswith("/api"):
-                    output["Cache-Control"] = "no-store"
-                elif path not in {"/docs", "/redoc"}:
-                    output["Content-Security-Policy"] = (
-                        "default-src 'self'; img-src 'self' https://i.ytimg.com data:; "
-                        "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-                    )
-            await send(message)
-
-        await self.app(scope, receive, send_with_headers)
 
 
 def create_app(config=None, transport=None):
@@ -80,10 +40,15 @@ def create_app(config=None, transport=None):
                 finally:
                     await rt.stop()
 
-    app = FastAPI(title="ReleaseRelay", version="2.0.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=list(config.origins),
-                       allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-ReleaseRelay-Workspace"])
-    app.add_middleware(LocalRequests, origins=config.origins)
+    app = FastAPI(title="ReleaseRelay", version="2.0.0", lifespan=lifespan,
+                  docs_url=None if config.public else "/docs",
+                  redoc_url=None if config.public else "/redoc")
+    app.state.admin_auth = AdminAuth(config) if config.public else None
+    app.add_middleware(CORSMiddleware, allow_origins=list(config.origins), allow_credentials=config.public,
+                       allow_methods=["GET", "POST", "PATCH", "DELETE"],
+                       allow_headers=["Content-Type", "X-ReleaseRelay-Workspace", CSRF_HEADER])
+    app.add_middleware(BrowserSecurity, config=config, auth=app.state.admin_auth)
+    app.include_router(auth_router, prefix="/api")
 
     @app.exception_handler(RequestValidationError)
     async def validation(_, exc):

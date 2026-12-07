@@ -207,3 +207,10 @@ td { font-size: .88rem; }
 
 .telegram-message { border-left: 0; }
 .telegram-preview .btn { justify-content: center; }
+
+.workspace-actions { display: flex; align-items: center; gap: 8px; }
+.auth-screen { display: grid; min-height: 100dvh; place-content: center; justify-items: center; gap: 14px; }
+.auth-panel { width: min(420px, calc(100vw - 36px)); padding: clamp(19px, 5vw, 30px); }
+.auth-panel h1 { margin-block: 14px 20px; }
+.auth-brand { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.auth-brand svg { width: 18px; height: 18px; }
